@@ -216,6 +216,41 @@ def test_figureoptions():
     with mock.patch("matplotlib.backends.qt_compat._exec", lambda obj: None):
         fig.canvas.manager.toolbar.edit_parameters()
 
+@pytest.mark.backend('QtAgg', skip_on_importerror=True)
+def test_figureoptions_regenerate_legend():
+    from matplotlib.backends.qt_editor.figureoptions import _regenerate_legend
+
+    fig, ax = plt.subplots()
+    ax.plot([1, 2], label="one")
+    ax.plot([2, 1], label="two")
+    old = ax.legend(
+        loc="lower left", bbox_to_anchor=(0, 1.02, 1, 0.2),
+        bbox_transform=fig.transFigure, mode="expand", borderaxespad=0,
+        ncols=2, title="Data", fontsize=14, title_fontsize=16,
+        frameon=True, facecolor="red", edgecolor="blue",
+        framealpha=0.4, labelspacing=1.2, draggable=True,
+    )
+    ax.lines[0].set_label("updated")
+    _regenerate_legend(ax)
+    new = ax.get_legend()
+    assert [t.get_text() for t in new.get_texts()] == ["updated", "two"]
+    assert new._loc == old._loc
+    assert new._ncols == old._ncols
+    assert new._mode == old._mode
+    assert new.borderaxespad == old.borderaxespad
+    assert new.labelspacing == old.labelspacing
+    assert new.get_draggable()
+    assert new.get_title().get_text() == old.get_title().get_text()
+    assert new.get_title().get_fontsize() == old.get_title().get_fontsize()
+    assert new.get_texts()[0].get_fontsize() == old.get_texts()[0].get_fontsize()
+    assert new.get_frame().get_facecolor() == old.get_frame().get_facecolor()
+    assert new.get_frame().get_edgecolor() == old.get_frame().get_edgecolor()
+    assert new.get_frame().get_alpha() == old.get_frame().get_alpha()
+    old_anchor = old.get_bbox_to_anchor()
+    assert new.get_bbox_to_anchor().bounds == pytest.approx(old_anchor.bounds)
+    fig.set_size_inches(8, 6)
+    assert new.get_bbox_to_anchor().bounds == pytest.approx(old_anchor.bounds)
+
 
 @pytest.mark.backend('QtAgg', skip_on_importerror=True)
 def test_save_figure_return(tmp_path):

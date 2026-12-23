@@ -27,6 +27,37 @@ DRAWSTYLES = {
 MARKERS = markers.MarkerStyle.markers
 
 
+def _regenerate_legend(axes):
+    """Regenerate the legend, preserving its placement and layout."""
+    old_legend = axes.get_legend()
+    if old_legend is None:
+        axes.legend()
+        return
+    new_legend = axes.legend(
+        loc=old_legend._loc, ncols=old_legend._ncols,
+        mode=old_legend._mode, borderaxespad=old_legend.borderaxespad,
+        prop=old_legend.prop, title=old_legend.get_title().get_text(),
+        title_fontproperties=old_legend.get_title().get_fontproperties(),
+        frameon=old_legend.get_frame_on(), shadow=old_legend.shadow,
+        numpoints=old_legend.numpoints, markerscale=old_legend.markerscale,
+        scatterpoints=old_legend.scatterpoints, borderpad=old_legend.borderpad,
+        labelspacing=old_legend.labelspacing, handlelength=old_legend.handlelength,
+        handleheight=old_legend.handleheight, handletextpad=old_legend.handletextpad,
+        columnspacing=old_legend.columnspacing,
+        handler_map=old_legend._custom_handler_map,
+        alignment=old_legend.get_alignment())
+    # Preserve the transformed anchor, including its dynamic transform.
+    new_legend._bbox_to_anchor = old_legend._bbox_to_anchor
+    new_legend.set_draggable(old_legend._draggable is not None)
+    old_frame, new_frame = old_legend.get_frame(), new_legend.get_frame()
+    new_frame.set_boxstyle(old_frame.get_boxstyle())
+    new_frame.set_facecolor(old_frame.get_facecolor())
+    new_frame.set_edgecolor(old_frame.get_edgecolor())
+    new_frame.set_linewidth(old_frame.get_linewidth())
+    new_frame.set_linestyle(old_frame.get_linestyle())
+    new_frame.set_alpha(old_frame.get_alpha())
+    new_legend.get_title().set_color(old_legend.get_title().get_color())
+
 def figure_edit(axes, parent=None):
     """Edit matplotlib figure options"""
     sep = (None, None)  # separator
@@ -246,15 +277,7 @@ def figure_edit(axes, parent=None):
 
         # re-generate legend, if checkbox is checked
         if generate_legend:
-            draggable = None
-            ncols = 1
-            if axes.legend_ is not None:
-                old_legend = axes.get_legend()
-                draggable = old_legend._draggable is not None
-                ncols = old_legend._ncols
-            new_legend = axes.legend(ncols=ncols)
-            if new_legend:
-                new_legend.set_draggable(draggable)
+            _regenerate_legend(axes)
 
         # Redraw
         figure = axes.get_figure()
